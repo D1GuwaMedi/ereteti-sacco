@@ -1,25 +1,40 @@
 <?php
+require_once 'includes/db.php';            // 1 · CONNECT
 $page_title = 'Deliveries';
 include 'includes/header.php';
+
+// 2 · QUERY — every delivery on one day, with the farmer's number and name
+$sql = "SELECT f.member_no, f.first_name, f.last_name, d.session, d.litres, d.accepted
+        FROM milk_delivery d
+        JOIN farmer f ON f.farmer_id = d.farmer_id
+        WHERE d.delivery_date = '2026-10-12'
+        ORDER BY f.member_no, d.session";
+$result = mysqli_query($conn, $sql);
+$count = mysqli_num_rows($result);
 ?>
 
   <main>
-    <p>Milk collected twice a day, on three routes out of Ngong. The morning load is collected at 6.30 a.m. and the evening load at 4.00 p.m. Each load is tested before it is accepted.</p>
+    <p><?php echo $count; ?> deliveries on this day.</p>
 
-    <form id="delivery-form" action="process-delivery.php" method="post">
+    <p>Milk received on Monday 12 October 2026, on all three routes — Kiserian, Ngong and Rongai. Both sessions are listed: the morning collection from 6.30am and the evening collection from 4.00pm.</p>
+
+    <h2>Record a delivery</h2>
+
+    <form id="delivery-form" action="#" method="post">
       <label for="member">Member number</label>
       <input type="text" id="member" name="member_no" placeholder="ER-0000" required>
-      <p class="message" id="member-message"></p>
+      <p id="member-message" class="message" aria-live="polite"></p>
 
       <label for="session">Session</label>
       <select id="session" name="session" required>
+        <option value="">Choose a session</option>
         <option value="MORNING">Morning</option>
         <option value="EVENING">Evening</option>
       </select>
 
       <label for="litres">Litres</label>
-      <input type="number" id="litres" name="litres" step="0.01" min="0.1" max="60" required>
-      <p class="message" id="litres-message"></p>
+      <input type="number" id="litres" name="litres" step="0.01" required>
+      <p id="litres-message" class="message" aria-live="polite"></p>
 
       <button type="submit">Record delivery</button>
       <p id="form-message" aria-live="polite"></p>
@@ -29,23 +44,47 @@ include 'includes/header.php';
       <table id="deliveries-table">
         <caption>Milk received, Monday 12 October 2026</caption>
         <thead>
-          <tr><th>Member</th><th>Farmer</th><th>Session</th><th>Litres</th><th>Accepted</th></tr>
+          <tr>
+            <th scope="col">Member</th>
+            <th scope="col">Farmer</th>
+            <th scope="col">Session</th>
+            <th scope="col">Litres</th>
+            <th scope="col">Accepted</th>
+          </tr>
         </thead>
         <tbody>
-          <tr data-accepted="1"><td>ER-0001</td><td>Peter Mwangi</td><td>Morning</td><td>5.38</td><td>Yes</td></tr>
-          <tr data-accepted="1"><td>ER-0001</td><td>Peter Mwangi</td><td>Evening</td><td>4.29</td><td>Yes</td></tr>
-          <tr data-accepted="1"><td>ER-0002</td><td>Grace Wanjiku</td><td>Morning</td><td>4.39</td><td>Yes</td></tr>
-          <tr data-accepted="1"><td>ER-0002</td><td>Grace Wanjiku</td><td>Evening</td><td>3.02</td><td>Yes</td></tr>
-          <tr data-accepted="0"><td>ER-0003</td><td>Joseph Kamau</td><td>Morning</td><td>7.73</td><td>No</td></tr>
-          <tr data-accepted="1"><td>ER-0003</td><td>Joseph Kamau</td><td>Evening</td><td>6.75</td><td>Yes</td></tr>
+<?php
+if ($count === 0) {                                                                  // NEW
+    echo '<tr><td colspan="5">No deliveries recorded on this day.</td></tr>';        // NEW
+} else {                                                                             // NEW
+    // 3 · FETCH each row, and 4 · SHOW it as a table row
+    while ($row = mysqli_fetch_assoc($result)) {
+        if ($row['accepted'] == 1) {
+            $accepted = 'Yes';
+        } else {
+            $accepted = 'No';
+        }
+        echo '<tr>';
+        echo '<td>' . $row['member_no'] . '</td>';
+        echo '<td>' . $row['first_name'] . ' ' . $row['last_name'] . '</td>';
+        echo '<td>' . ucfirst(strtolower($row['session'])) . '</td>';
+        echo '<td>' . $row['litres'] . '</td>';
+        echo '<td>' . $accepted . '</td>';
+        echo '</tr>';
+    }
+}                                                                                    // NEW
+?>
         </tbody>
         <tfoot>
-          <tr><td colspan="3">Accepted today</td><td id="accepted-total">23.83</td><td></td></tr>
+          <tr>
+            <th colspan="4" scope="row">Accepted today</th>
+            <td id="accepted-total"></td>
+          </tr>
         </tfoot>
       </table>
     </div>
 
-    <p>One load was rejected. Joseph Kamau's morning load failed the alcohol test. It is not counted in the total, and it is still listed. A rejected load is never deleted.</p>
+    <p>Joseph Kamau's morning load failed the alcohol test and was rejected, so it is not counted in the day's total. It is still listed: a rejected load is recorded, never deleted, because the farmer has a right to see what happened to their milk.</p>
   </main>
 
 <?php include 'includes/footer.php'; ?>
