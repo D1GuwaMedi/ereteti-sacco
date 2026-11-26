@@ -58,33 +58,27 @@ if (member) {
 }
 
 // Block 3 (Step 3) — the form check on deliveries.php
+// Lab 6: the form now has somewhere to go (process-delivery.php),
+// so it is stopped only when something is wrong.
 const deliveryForm = document.getElementById('delivery-form');
 const formMessage = document.getElementById('form-message');
 
+function recordDelivery(event) {
+  checkMember();
+  checkLitres();
+
+  if (member.classList.contains('invalid')) {
+    event.preventDefault();          // stop: the member number is wrong
+    member.focus();
+  } else if (litres.classList.contains('invalid')) {
+    event.preventDefault();          // stop: the litres are wrong
+    litres.focus();
+  }
+  // nothing wrong: the form goes on to process-delivery.php
+}
+
 if (deliveryForm) {
-  deliveryForm.addEventListener('submit', function (event) {
-    event.preventDefault();
-
-    // normalise the member number the clerk typed, e.g. er-0001 → ER-0001
-    member.value = member.value.toUpperCase();
-
-    const memberOk = checkMember();
-    const litresOk = checkLitres();
-
-    if (!memberOk || !litresOk) {
-      if (!memberOk) {
-        member.focus();
-      } else {
-        litres.focus();
-      }
-      formMessage.textContent = 'Check the form and try again.';
-      return;
-    }
-
-    formMessage.textContent = 'Checked: ' + member.value + ', ' + litres.value
-      + ' litres. Delivery recorded.';
-    deliveryForm.reset();
-  });
+  deliveryForm.addEventListener('submit', recordDelivery);
 }
 
 // Block 4 (Step 4) — the routes filter on routes.php
@@ -144,7 +138,7 @@ if (acceptedTotalCell) {
   let total = 0;
   for (const row of rows) {
     const cells = row.querySelectorAll('td');
-    if (cells[4].textContent === 'Yes') {
+    if (cells.length > 4 && cells[4].textContent === 'Yes') {
       total += Number(cells[3].textContent);
     }
   }
